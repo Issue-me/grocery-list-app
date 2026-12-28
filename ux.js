@@ -1,6 +1,48 @@
 /* ux.js - load AFTER app.js. Replaces the list rendering; app.js sync logic is untouched. */
 (()=>{
 let usualEditing=false;
+
+/* ---------- Icons: Lucide line icons as inline SVG (the same set React Icons ships as "lu") ---------- */
+const ICONS={
+  cart:`<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>`,
+  wallet:`<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>`,
+  grid:`<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>`,
+  users:`<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+  house:`<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>`,
+  layers:`<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>`,
+  shield:`<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`,
+  pencil:`<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>`,
+  tag:`<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>`,
+  trash:`<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>`,
+  'check-circle':`<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>`,
+  sun:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>`,
+  'cloud-sun':`<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>`,
+  moon:`<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`,
+  mic:`<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>`,
+  fingerprint:`<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>`,
+  rotate:`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
+  share:`<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>`,
+  search:`<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`,
+  'chevron-left':`<path d="m15 18-6-6 6-6"/>`,
+  'chevron-down':`<path d="m6 9 6 6 6-6"/>`,
+  ellipsis:`<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`,
+  clipboard:`<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>`,
+  dollar:`<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>`,
+  basket:`<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>`,
+  backspace:`<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>`,
+  leaf:`<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>`,
+  milk:`<path d="M8 2h8"/><path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"/><path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/>`,
+  fish:`<path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".6" fill="currentColor"/>`,
+  wheat:`<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"/>`,
+  snowflake:`<line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>`,
+  package:`<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>`,
+  cup:`<path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/><path d="m12 8 1-6h2"/>`,
+  sparkles:`<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>`,
+  bag:`<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>`
+};
+const ic=(n,s=20)=>`<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n]||''}</svg>`;
+// aisle icons (app.js reads this EMOJI object when it renders aisles)
+Object.assign(EMOJI,{'Produce':ic('leaf'),'Dairy':ic('milk'),'Meat and seafood':ic('fish'),'Bakery':ic('wheat'),'Frozen food':ic('snowflake'),'Pantry':ic('package'),'Drinks':ic('cup'),'Household':ic('sparkles'),'Other':ic('bag')});
 const list=document.querySelector('#shopping-list');
 list.insertAdjacentHTML('beforebegin','<div class="progress" id="list-progress"></div>');
 list.insertAdjacentHTML('afterend','<div class="total-bar" id="total-bar" hidden></div>');
@@ -16,7 +58,7 @@ const row=i=>{
     <input class="check-box" type="checkbox" data-toggle="${i.id}" ${i.bought?'checked':''} aria-label="Mark ${esc(i.name)} as bought">
     <div class="g-main"><div class="item-name">${esc(i.name)}</div><div class="item-details">${details}</div></div>
     <div class="item-price">${priceHtml}</div>
-    <button class="more-btn" data-menu="${i.id}" aria-label="Options for ${esc(i.name)}">⋯</button></article>`;
+    <button class="more-btn" data-menu="${i.id}" aria-label="Options for ${esc(i.name)}">${ic('ellipsis',22)}</button></article>`;
 };
 
 window.renderHome=function(){
@@ -31,8 +73,8 @@ window.renderHome=function(){
       const rows=todo.filter(i=>i.category===cat);
       return rows.length?`<div class="aisle"><h3 class="aisle-title"><span>${EMOJI[cat]}</span>${cat}</h3>${rows.map(row).join('')}</div>`:'';
     }).join('');
-    if(!todo.length)html=`<div class="all-done"><strong>🎉 Everything is in the trolley!</strong><button class="button primary" data-finish-trip>Finish trip</button></div>`;
-    if(done.length)html+=`<div class="aisle"><h3 class="aisle-title"><span>🛒</span>In the trolley (${done.length})</h3>${done.map(row).join('')}</div>`;
+    if(!todo.length)html=`<div class="all-done"><strong>${ic('check-circle',22)} Everything is in the trolley!</strong><button class="button primary" data-finish-trip>Finish trip</button></div>`;
+    if(done.length)html+=`<div class="aisle"><h3 class="aisle-title"><span>${ic('cart',16)}</span>In the trolley (${done.length})</h3>${done.map(row).join('')}</div>`;
   }
   list.innerHTML=html;
 
@@ -48,13 +90,14 @@ window.renderHome=function(){
   document.querySelector('#item-count').textContent=`${items.length} ${items.length===1?'item':'items'}`+(activeHousehold?` · ${activeHousehold.name}`:'');
   document.querySelector('#budget-summary').textContent=data.budget?`${money(Math.max(0,data.budget-t.after))} left from your ${money(data.budget)} budget.`:'Set a budget on the Budget page to see what is left.';
 
+  renderGreeting();
   renderGroupBanner();
   // Usual items: hide ones already on the list; "Edit" shows remove buttons instead of prompt()
   const onList=new Set(todo.map(i=>i.name.toLowerCase()));
   const chips=usualEditing?data.usual:data.usual.filter(x=>!onList.has(x.toLowerCase()));
   document.querySelector('#usual-items').innerHTML=chips.length
     ?chips.map(x=>usualEditing?`<button class="usual-chip editing" data-unusual="${esc(x)}"><span>×</span>${esc(x)}</button>`:`<button class="usual-chip" data-usual="${esc(x)}"><span>+</span>${esc(x)}</button>`).join('')
-    :`<span class="hint">${data.usual.length?'All your usual items are on the list ✓':'Items you add will show up here for next time.'}</span>`;
+    :`<span class="hint">${data.usual.length?'All your usual items are on the list':'Items you add will show up here for next time.'}</span>`;
 };
 
 const um=document.querySelector('#usual-manage');
@@ -63,11 +106,11 @@ um.onclick=()=>{usualEditing=!usualEditing;um.textContent=usualEditing?'Done':'E
 function openSheet(id){
   const i=data.items.find(x=>x.id===id);if(!i)return;
   sheet.innerHTML=`<div class="sheet-in"><h3>${esc(i.name)}</h3><p>${esc(i.quantity||1)} ${esc(i.unit||'pieces')}${hasPrice(i)?' · '+money(finalPrice(i)):''}</p>
-  <button class="sheet-btn" data-edit="${i.id}">✏️ Edit item</button>
-  <button class="sheet-btn" data-price="${i.id}">💲 ${hasPrice(i)?'Edit price':'Add price'}</button>
-  <button class="sheet-btn" data-have="${i.id}">🏠 ${i.alreadyHave?'I need to buy this':'I already have this'}</button>
+  <button class="sheet-btn" data-edit="${i.id}">${ic('pencil')}Edit item</button>
+  <button class="sheet-btn" data-price="${i.id}">${ic('tag')}${hasPrice(i)?'Edit price':'Add price'}</button>
+  <button class="sheet-btn" data-have="${i.id}">${ic('house')}${i.alreadyHave?'I need to buy this':'I already have this'}</button>
   <label class="sheet-move">Move to aisle<select data-move="${i.id}" aria-label="Move ${esc(i.name)} to another aisle">${CATEGORIES.map(c=>`<option ${i.category===c?'selected':''}>${c}</option>`).join('')}</select></label>
-  <button class="sheet-btn danger-text" data-delete="${i.id}">🗑 Delete from list</button>
+  <button class="sheet-btn danger-text" data-delete="${i.id}">${ic('trash')}Delete from list</button>
   <button class="sheet-btn center">Close</button></div>`;
   sheet.showModal();
 }
@@ -89,6 +132,17 @@ document.addEventListener('click',e=>{
   }
 });
 
+/* ---------- Friendly greeting ---------- */
+document.querySelector('#page-home').insertAdjacentHTML('afterbegin','<div class="greeting" id="greeting"></div>');
+function renderGreeting(){
+  const el=document.querySelector('#greeting');if(!el)return;
+  const h=new Date().getHours(),part=h<12?'Good morning':h<18?'Good afternoon':'Good evening',icon=h<12?'sun':h<18?'cloud-sun':'moon';
+  const raw=signedInUser?.user_metadata?.name||signedInUser?.email?.split('@')[0]||'';
+  const name=raw?raw.charAt(0).toUpperCase()+raw.slice(1):'';
+  const left=data.items.filter(i=>!i.bought&&!i.alreadyHave).length;
+  el.innerHTML=`<h1>${part}${name?', '+esc(name):''} <span class="g-ic">${ic(icon,26)}</span></h1><p>${!data.items.length?'Your list is empty. Add what you need below.':left?`${left} ${left===1?'item':'items'} left to buy.`:'All done. Nice shopping!'}</p>`;
+}
+
 /* ---------- Group / invite visibility ---------- */
 document.querySelector('#page-home').insertAdjacentHTML('afterbegin','<div class="group-banner" id="group-banner"></div>');
 function renderGroupBanner(){
@@ -106,8 +160,8 @@ function renderGroupBanner(){
 }
 // Bottom menu: 3 tabs, current tab clearly highlighted
 const nav=document.querySelector('.bottom-nav');
-nav.innerHTML=[['home','🛒','List'],['budget','💰','Budget'],['settings','⚙️','More']]
-  .map(([p,i,l])=>`<button class="nav-link" data-page="${p}"><span aria-hidden="true">${i}</span>${l}</button>`).join('');
+nav.innerHTML=[['home','cart','List'],['budget','wallet','Budget'],['settings','grid','More']]
+  .map(([p,i,l])=>`<button class="nav-link" data-page="${p}"><span aria-hidden="true">${ic(i,24)}</span>${l}</button>`).join('');
 nav.querySelectorAll('.nav-link').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 const TAB={home:'home',budget:'budget',settings:'settings',pantry:'settings',categories:'settings',household:'settings',privacy:'settings'};
 window.showPage=name=>{
@@ -120,7 +174,7 @@ window.showPage=name=>{
 };
 showPage(document.querySelector('.page.active').id.replace('page-',''));
 // Sub-pages opened from More get a Back link
-['pantry','categories','household','privacy'].forEach(p=>document.querySelector('#page-'+p+' .page-head').insertAdjacentHTML('afterbegin','<button class="text-button back-link" data-goto="settings">‹ More</button>'));
+['pantry','categories','household','privacy'].forEach(p=>document.querySelector('#page-'+p+' .page-head').insertAdjacentHTML('afterbegin','<button class="text-button back-link" data-goto="settings">'+ic('chevron-left',16)+' More</button>'));
 
 /* ---------- Undo instead of confirm() ---------- */
 let toastTimer;
@@ -167,7 +221,7 @@ document.querySelectorAll('#auth-dialog,#password-reset-dialog').forEach(d=>d.ad
 {
   const acts=document.createElement('div');acts.className='list-actions';
   const rep=document.querySelector('#repeat-button'),sh=document.querySelector('#share-button'),clr=document.querySelector('#clear-bought');
-  rep.textContent='↻ Repeat';sh.textContent='↗ Share';clr.textContent='Clear bought';
+  rep.innerHTML=ic('rotate',16)+' Repeat';sh.innerHTML=ic('share',16)+' Share';clr.textContent='Clear bought';
   acts.append(rep,sh,clr);document.querySelector('.list-heading').append(acts);
   document.querySelector('.action-row')?.remove();
   document.querySelector('.estimate-note')?.remove();
@@ -183,8 +237,8 @@ document.querySelector('#total-bar').onclick=()=>{
   <div class="sheet-row"><span>You save</span><strong>${money(t.saved)}</strong></div>
   <div class="sheet-row big"><span>Estimated total</span><strong>${money(t.after)}</strong></div>
   <div class="sheet-row"><span>Budget</span><strong>${data.budget?money(data.budget):'Not set'}</strong></div>
-  <button class="sheet-btn" data-finish-trip>✅ Finish trip</button>
-  <button class="sheet-btn" data-goto="budget">💰 ${data.budget?'Change budget':'Set a budget'}</button>
+  <button class="sheet-btn" data-finish-trip>${ic('check-circle')}Finish trip</button>
+  <button class="sheet-btn" data-goto="budget">${ic('wallet')}${data.budget?'Change budget':'Set a budget'}</button>
   <button class="sheet-btn center">Close</button></div>`;
   sheet.showModal();
 };
@@ -217,8 +271,8 @@ const lockEl=document.createElement('div');lockEl.id='lock-screen';lockEl.hidden
 lockEl.innerHTML=`<div class="lock-in"><button class="lock-cancel" id="lock-cancel" aria-label="Cancel" hidden>×</button>
 <span class="landing-mark" aria-hidden="true">F</span><h2 id="lock-title">Enter PIN</h2><p id="lock-msg" role="alert"></p>
 <div class="lock-dots" id="lock-dots"><i></i><i></i><i></i><i></i></div>
-<div class="lock-pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<span></span><button type="button" data-k="0">0</button><button type="button" class="ghost" data-k="back" aria-label="Delete">⌫</button></div>
-<button type="button" class="button secondary" id="lock-bio" hidden>☝ Use fingerprint</button>
+<div class="lock-pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<span></span><button type="button" data-k="0">0</button><button type="button" class="ghost" data-k="back" aria-label="Delete">${ic('backspace',26)}</button></div>
+<button type="button" class="button secondary" id="lock-bio" hidden>${ic('fingerprint',20)} Use fingerprint</button>
 <button type="button" class="text-button" id="lock-forgot" hidden>Forgot PIN?</button></div>`;
 document.body.appendChild(lockEl);
 let buf='',handler=null,fails=0,until=0,hiddenAt=0;
@@ -316,8 +370,8 @@ voiceBtn.parentNode.insertBefore(topActions,voiceBtn);topActions.append(themeBtn
 function applyTheme(){
   const dark=themePref()==='dark'||(themePref()==='auto'&&mq.matches);
   document.documentElement.dataset.theme=dark?'dark':'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#0f1713':'#126b52');
-  themeBtn.textContent=dark?'☀️':'🌙';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#1a130e':'#9c5a2c');
+  themeBtn.innerHTML=ic(dark?'sun':'moon',20);
   themeBtn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
 }
 const tp=document.createElement('div');tp.className='panel';tp.id='theme-panel';
@@ -379,7 +433,7 @@ function openTripSheet(){
 /* ---------- Simpler: friendly status text in the top bar ---------- */
 {
   const el=document.querySelector('#sync-label');
-  const friendly=t=>/waiting to sync|Syncing/i.test(t)?'Saving…':/Synced|loaded|Checking/i.test(t)?'✓ Up to date':/Offline/i.test(t)?'Offline · saved on this phone':/Saved on this device/i.test(t)?'✓ Saved on this phone':t;
+  const friendly=t=>/waiting to sync|Syncing/i.test(t)?'Saving…':/Synced|loaded|Checking/i.test(t)?'Up to date':/Offline/i.test(t)?'Offline · saved on this phone':/Saved on this device/i.test(t)?'Saved on this phone':t;
   new MutationObserver(()=>{const n=friendly(el.textContent);if(n!==el.textContent)el.textContent=n}).observe(el,{childList:true,characterData:true,subtree:true});
   el.textContent=friendly(el.textContent);
 }
@@ -401,14 +455,24 @@ function openTripSheet(){
   const head=document.querySelector('#page-settings .page-head');
   head.querySelector('h1').textContent='More';head.querySelector('.eyebrow').textContent='MENU';head.querySelector('.subtle')?.remove();
   moreTools.className='menu-list';
-  moreTools.innerHTML=[['household','👥','Group & sharing','menu-group-sub','Create or join a group'],['pantry','🏠','Pantry','','What you have at home'],['categories','🗂️','Aisles','','Shop one aisle at a time'],['privacy','🔒','Privacy','','What this app saves']]
-    .map(([p,i,t,id,sub])=>`<button class="menu-row" data-goto="${p}"><span class="mi" aria-hidden="true">${i}</span><span class="mt"><strong>${t}</strong><small${id?` id="${id}"`:''}>${sub}</small></span></button>`).join('');
+  moreTools.innerHTML=[['household','users','Group & sharing','menu-group-sub','Create or join a group'],['pantry','house','Pantry','','What you have at home'],['categories','layers','Aisles','','Shop one aisle at a time'],['privacy','shield','Privacy','','What this app saves']]
+    .map(([p,i,t,id,sub])=>`<button class="menu-row" data-goto="${p}"><span class="mi" aria-hidden="true">${ic(i,22)}</span><span class="mt"><strong>${t}</strong><small${id?` id="${id}"`:''}>${sub}</small></span></button>`).join('');
   head.after(moreTools);
   document.querySelector('#privacy-button')?.closest('.panel')?.remove();
   const acct=document.querySelector('#account-state').closest('.panel');
   acct.after(tp);tp.after(lp);
   renderGroupBanner();
 }
+
+// Warm touches: basket logo, safe-area aware viewport
+document.querySelectorAll('.brand-icon,.landing-mark').forEach(e=>{e.innerHTML=ic('basket',e.classList.contains('landing-mark')?(e.closest('#lock-screen')?28:32):22)});
+voiceBtn.innerHTML=ic('mic',20);
+document.querySelector('.search-wrap>span').innerHTML=ic('search',20);
+document.querySelectorAll('.landing-feature>span').forEach((e,i)=>{e.innerHTML=ic(['clipboard','users','dollar'][i]||'clipboard',20)});
+const origAisles=renderAisles;
+window.renderAisles=()=>{origAisles();document.querySelectorAll('.aisle-chevron').forEach(e=>{e.innerHTML=ic('chevron-down',18)})};
+const vp=document.querySelector('meta[name="viewport"]');
+if(vp&&!/viewport-fit/.test(vp.content))vp.content+=', viewport-fit=cover';
 
 renderAll();
 })();
