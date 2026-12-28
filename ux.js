@@ -31,7 +31,7 @@ window.renderHome=function(){
       const rows=todo.filter(i=>i.category===cat);
       return rows.length?`<div class="aisle"><h3 class="aisle-title"><span>${EMOJI[cat]}</span>${cat}</h3>${rows.map(row).join('')}</div>`:'';
     }).join('');
-    if(!todo.length)html=`<div class="all-done"><strong>🎉 Everything is in the trolley!</strong><button class="button primary" data-goto="budget">Save this trip</button></div>`;
+    if(!todo.length)html=`<div class="all-done"><strong>🎉 Everything is in the trolley!</strong><button class="button primary" data-finish-trip>Finish trip</button></div>`;
     if(done.length)html+=`<div class="aisle"><h3 class="aisle-title"><span>🛒</span>In the trolley (${done.length})</h3>${done.map(row).join('')}</div>`;
   }
   list.innerHTML=html;
@@ -45,7 +45,7 @@ window.renderHome=function(){
   document.querySelector('#total-before').textContent=money(t.before);
   document.querySelector('#total-savings').textContent=money(t.saved);
   document.querySelector('#total-final').textContent=money(t.after);
-  document.querySelector('#item-count').textContent=`${items.length} ${items.length===1?'item':'items'}`;
+  document.querySelector('#item-count').textContent=`${items.length} ${items.length===1?'item':'items'}`+(activeHousehold?` · ${activeHousehold.name}`:'');
   document.querySelector('#budget-summary').textContent=data.budget?`${money(Math.max(0,data.budget-t.after))} left from your ${money(data.budget)} budget.`:'Set a budget on the Budget page to see what is left.';
 
   renderGroupBanner();
@@ -76,6 +76,8 @@ sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('button
 sheet.addEventListener('change',()=>sheet.close());
 
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-finish-trip]')){openTripSheet();return}
+  if(e.target.closest('[data-dismiss-banner]')){localStorage.setItem('fiji-banner-off','1');renderGroupBanner();return}
   const m=e.target.closest('[data-menu]');if(m){openSheet(m.dataset.menu);return}
   const u=e.target.closest('[data-unusual]');
   if(u){data.usual=data.usual.filter(x=>x!==u.dataset.unusual);save();return}
@@ -90,21 +92,24 @@ document.addEventListener('click',e=>{
 /* ---------- Group / invite visibility ---------- */
 document.querySelector('#page-home').insertAdjacentHTML('afterbegin','<div class="group-banner" id="group-banner"></div>');
 function renderGroupBanner(){
-  let html;
-  if(!signedInUser)html='<div><strong>Shopping with family?</strong><span>Sign in to share this list.</span></div><button class="button primary" data-goto="household">Set up sharing</button>';
-  else if(!activeHousehold)html='<div><strong>No group yet</strong><span>Create one, or join with an invite code.</span></div><button class="button primary" data-goto="household">Set up group</button>';
-  else{const n=memberNames.size||1;html=`<div><strong>${esc(activeHousehold.name)}</strong><span>${n} member${n===1?'':'s'} · Invite code <code>${esc(activeHousehold.invite_code)}</code></span></div><button class="button secondary" data-copy-invite="${esc(activeHousehold.invite_code)}">Copy code</button>`}
-  document.querySelector('#group-banner').innerHTML=html;
+  const b=document.querySelector('#group-banner');
+  let html='',sub='';
+  if(!signedInUser){sub='Sign in to share your list';html='<div><strong>Shopping with family?</strong><span>Sign in to share this list.</span></div><button class="button primary" data-goto="household">Set up sharing</button><button class="text-button" data-dismiss-banner>Not now</button>'}
+  else if(!activeHousehold){sub='Create a group or join one';html='<div><strong>Share your list</strong><span>Create a group, or join one with a code.</span></div><button class="button primary" data-goto="household">Set up group</button><button class="text-button" data-dismiss-banner>Not now</button>'}
+  else sub=`${activeHousehold.name} · Code ${activeHousehold.invite_code}`;
+  const off=localStorage.getItem('fiji-banner-off')==='1';
+  b.innerHTML=off?'':html;b.hidden=off||!html;
+  const ms=document.querySelector('#menu-group-sub');if(ms)ms.textContent=sub;
   const lg=document.querySelector('#leave-group'),sw=document.querySelector('#household-switch');
   if(lg)lg.hidden=!activeHousehold;
   if(sw)sw.hidden=!activeHousehold;
 }
-// Bottom menu: 5 tabs, current tab clearly highlighted
+// Bottom menu: 3 tabs, current tab clearly highlighted
 const nav=document.querySelector('.bottom-nav');
-nav.innerHTML=[['home','🛒','List'],['pantry','🏠','Pantry'],['categories','🗂️','Aisles'],['household','👥','Group'],['budget','💰','Budget'],['settings','⚙️','More']]
+nav.innerHTML=[['home','🛒','List'],['budget','💰','Budget'],['settings','⚙️','More']]
   .map(([p,i,l])=>`<button class="nav-link" data-page="${p}"><span aria-hidden="true">${i}</span>${l}</button>`).join('');
 nav.querySelectorAll('.nav-link').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-const TAB={home:'home',pantry:'pantry',household:'household',budget:'budget',settings:'settings',categories:'categories',privacy:'settings'};
+const TAB={home:'home',budget:'budget',settings:'settings',pantry:'settings',categories:'settings',household:'settings',privacy:'settings'};
 window.showPage=name=>{
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));
   document.querySelector('#voice-button').hidden=name!=='home';
@@ -114,9 +119,8 @@ window.showPage=name=>{
   window.scrollTo(0,0);
 };
 showPage(document.querySelector('.page.active').id.replace('page-',''));
-// Household and Budget are tabs now, so drop them from "More tools"; add Back links to sub-pages
-document.querySelectorAll('.tool-links [data-goto="household"],.tool-links [data-goto="budget"],.tool-links [data-goto="categories"]').forEach(b=>b.remove());
-['privacy'].forEach(p=>document.querySelector('#page-'+p+' .page-head').insertAdjacentHTML('afterbegin','<button class="text-button back-link" data-goto="settings">‹ Back</button>'));
+// Sub-pages opened from More get a Back link
+['pantry','categories','household','privacy'].forEach(p=>document.querySelector('#page-'+p+' .page-head').insertAdjacentHTML('afterbegin','<button class="text-button back-link" data-goto="settings">‹ More</button>'));
 
 /* ---------- Undo instead of confirm() ---------- */
 let toastTimer;
@@ -179,6 +183,7 @@ document.querySelector('#total-bar').onclick=()=>{
   <div class="sheet-row"><span>You save</span><strong>${money(t.saved)}</strong></div>
   <div class="sheet-row big"><span>Estimated total</span><strong>${money(t.after)}</strong></div>
   <div class="sheet-row"><span>Budget</span><strong>${data.budget?money(data.budget):'Not set'}</strong></div>
+  <button class="sheet-btn" data-finish-trip>✅ Finish trip</button>
   <button class="sheet-btn" data-goto="budget">💰 ${data.budget?'Change budget':'Set a budget'}</button>
   <button class="sheet-btn center">Close</button></div>`;
   sheet.showModal();
@@ -281,14 +286,11 @@ lockEl.querySelector('#lock-forgot').onclick=async()=>{
 const lp=document.createElement('div');lp.className='panel';lp.id='lock-panel';
 document.querySelector('#page-settings .page-head').insertAdjacentElement('afterend',lp);
 function renderLockPanel(){
-  lp.hidden=!signedInUser;
-  if(!signedInUser){lp.innerHTML='<h2>App lock</h2><p class="subtle">Sign in first to set up a PIN or fingerprint for this device.</p>';return}
   const on=!!getLock(),bio=!!localStorage.getItem(BK);
   lp.innerHTML=`<h2>App lock</h2><p class="subtle">${on?'A PIN is needed to open the app on this device.':'Add a PIN so only you can open your list on this phone.'}</p>`+
   (on?`<button class="button secondary full" data-lock="change">Change PIN</button><button class="button secondary full" data-lock="bio">${bio?'Turn off fingerprint':'Use fingerprint to unlock'}</button><button class="button danger full" data-lock="off">Turn off PIN</button>`
      :`<button class="button primary full" data-lock="set">Set a PIN</button>`);
 }
-window.renderLockPanel=renderLockPanel;
 lp.addEventListener('click',async e=>{
   const a=e.target.closest('[data-lock]')?.dataset.lock;if(!a)return;
   if(a==='set')setPinFlow();
@@ -302,9 +304,7 @@ document.addEventListener('visibilitychange',()=>{
   else if(getLock()&&hiddenAt&&Date.now()-hiddenAt>30000&&lockEl.hidden)showUnlock();
 });
 renderLockPanel();
-// Keep the saved Supabase session across refreshes, but require local unlock
-// before showing the app when this browser already has a signed-in session.
-if(getLock()&&storedSession()?.user)showUnlock();
+if(getLock())showUnlock();
 
 /* ---------- Dark mode ---------- */
 const THEME_KEY='fiji-theme',mq=matchMedia('(prefers-color-scheme: dark)');
@@ -359,6 +359,56 @@ const origLoad=loadHouseholds;
 window.loadHouseholds=()=>navigator.onLine?origLoad():Promise.resolve();
 window.addEventListener('online',()=>{if(signedInUser)loadHouseholds()});
 if(!authClient)window.paintAuth(null);      // Supabase SDK not available (offline first load)
+
+/* ---------- Simpler: finish trip in one step ---------- */
+function openTripSheet(){
+  const t=totals(),est=t.after>0?t.after.toFixed(2):'';
+  sheet.innerHTML=`<div class="sheet-in"><h3>Finish your trip</h3><p>How much did you spend? The trip is saved to your history and the list is cleared.</p>
+  <label class="sheet-move">Amount spent (FJD)<input id="trip-amount" type="number" inputmode="decimal" min="0.01" step="0.01" value="${est}" placeholder="0.00"></label>
+  <button class="button primary full" id="trip-save" style="margin-top:14px">Save trip</button>
+  <button class="sheet-btn center">Not now</button></div>`;
+  sheet.showModal();
+  sheet.querySelector('#trip-save').onclick=e=>{
+    const input=sheet.querySelector('#trip-amount'),v=Number(input.value);
+    if(!(v>0)){e.stopPropagation();input.focus();return}   // keep the sheet open
+    document.querySelector('#spent-input').value=v;
+    document.querySelector('#spent-form').requestSubmit();
+  };
+}
+
+/* ---------- Simpler: friendly status text in the top bar ---------- */
+{
+  const el=document.querySelector('#sync-label');
+  const friendly=t=>/waiting to sync|Syncing/i.test(t)?'Saving…':/Synced|loaded|Checking/i.test(t)?'✓ Up to date':/Offline/i.test(t)?'Offline · saved on this phone':/Saved on this device/i.test(t)?'✓ Saved on this phone':t;
+  new MutationObserver(()=>{const n=friendly(el.textContent);if(n!==el.textContent)el.textContent=n}).observe(el,{childList:true,characterData:true,subtree:true});
+  el.textContent=friendly(el.textContent);
+}
+
+/* ---------- Simpler: add-item form shows only the basics ---------- */
+{
+  const form=document.querySelector('#item-form'),grid=form.querySelector('.form-grid');
+  const d=document.createElement('details');d.className='more-opts';
+  d.innerHTML='<summary>More options (discount, aisle, notes)</summary><div class="form-grid"></div>';
+  const inner=d.querySelector('.form-grid');
+  ['discountType','discountValue','category','notes'].forEach(n=>inner.append(form.elements[n].closest('label')));
+  grid.after(d);
+  const oi=openItem;
+  window.openItem=(item,focus)=>{oi(item,focus);d.open=!!(item&&(item.notes||(item.discountType&&item.discountType!=='none')))};
+}
+
+/* ---------- Simpler: "More" is a clean menu ---------- */
+{
+  const head=document.querySelector('#page-settings .page-head');
+  head.querySelector('h1').textContent='More';head.querySelector('.eyebrow').textContent='MENU';head.querySelector('.subtle')?.remove();
+  moreTools.className='menu-list';
+  moreTools.innerHTML=[['household','👥','Group & sharing','menu-group-sub','Create or join a group'],['pantry','🏠','Pantry','','What you have at home'],['categories','🗂️','Aisles','','Shop one aisle at a time'],['privacy','🔒','Privacy','','What this app saves']]
+    .map(([p,i,t,id,sub])=>`<button class="menu-row" data-goto="${p}"><span class="mi" aria-hidden="true">${i}</span><span class="mt"><strong>${t}</strong><small${id?` id="${id}"`:''}>${sub}</small></span></button>`).join('');
+  head.after(moreTools);
+  document.querySelector('#privacy-button')?.closest('.panel')?.remove();
+  const acct=document.querySelector('#account-state').closest('.panel');
+  acct.after(tp);tp.after(lp);
+  renderGroupBanner();
+}
 
 renderAll();
 })();
